@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
+import Cenik from '../../components/Cenik';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -9,22 +10,15 @@ export default function AdminDashboard() {
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
 
-  useEffect(() => {
-    checkAuth();
-    fetchRezervace();
-  }, []);
-
-  const checkAuth = () => {
-    const token = localStorage.getItem('adminToken');
-    if (!token) {
-      router.push('/admin/login');
-    }
-  };
-
-  const fetchRezervace = async () => {
+  const fetchRezervace = useCallback(async () => {
     try {
       const response = await fetch('/api/rezervace/get');
+      if (response.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Chyba při načítání rezervací');
       if (data.success) {
         // Seřazení podle data
         const sorted = data.data.sort((a, b) => new Date(a.datum) - new Date(b.datum));
@@ -36,7 +30,25 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
+
+  const checkAuth = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/session');
+      if (!response.ok) {
+        router.replace('/admin/login');
+        return;
+      }
+      await fetchRezervace();
+    } catch {
+      setError('Nepodařilo se ověřit přihlášení');
+      setLoading(false);
+    }
+  }, [fetchRezervace, router]);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
 
   const handleDelete = async (id) => {
     if (!confirm('Opravdu chceš smazat tuto rezervaci?')) return;
@@ -45,12 +57,17 @@ export default function AdminDashboard() {
       const response = await fetch(`/api/rezervace/${id}`, {
         method: 'DELETE'
       });
+      if (response.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+      if (!response.ok) throw new Error('Rezervaci se nepodařilo smazat');
       if (response.ok) {
         setRezervace(rezervace.filter(r => r.id !== id));
         alert('✅ Rezervace byla smazána');
       }
-    } catch (err) {
-      alert('❌ Chyba při mazání rezervace');
+    } catch (error) {
+      alert(`❌ ${error.message}`);
     }
   };
 
@@ -66,19 +83,27 @@ export default function AdminDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editData)
       });
+      if (response.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Rezervaci se nepodařilo aktualizovat');
+      }
       if (response.ok) {
         setRezervace(rezervace.map(r => r.id === editingId ? editData : r));
         setEditingId(null);
         alert('✅ Rezervace byla aktualizována');
       }
-    } catch (err) {
-      alert('❌ Chyba při aktualizaci');
+    } catch (error) {
+      alert(`❌ ${error.message}`);
     }
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('adminToken');
-    router.push('/');
+    fetch('/api/admin/session', { method: 'DELETE' })
+      .finally(() => router.push('/'));
   };
 
   if (loading) {
@@ -124,6 +149,13 @@ export default function AdminDashboard() {
       </div>
 
       <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '20px' }}>
+        <div style={{ marginBottom: 30 }}>
+          <Cenik
+            admin
+            onUnauthorized={() => router.replace('/admin/login')}
+          />
+        </div>
+
         {/* Statistiky */}
         <div style={{
           display: 'grid',

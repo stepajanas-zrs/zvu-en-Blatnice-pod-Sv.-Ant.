@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 
 export default function AdminLogin() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -13,20 +13,25 @@ export default function AdminLogin() {
     setLoading(true);
     setError('');
 
-    // Jednoduchá validace - v produkci by se měla použít správná autentizace
-    /*const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || 'admin';
-    const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'admin123';
-    */
-    const ADMIN_EMAIL =  'admin';
-    const ADMIN_PASSWORD = 'admin123';
-    
-    if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-      localStorage.setItem('adminToken', 'authenticated');
-      router.push('/admin/dashboard');
-    } else {
-      setError('Nesprávný email nebo heslo');
+    try {
+      const response = await fetch('/api/admin/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(data.error || 'Nesprávné heslo');
+        return;
+      }
+
+      await router.push('/admin/dashboard');
+    } catch {
+      setError('Přihlášení se nepodařilo. Zkuste to prosím znovu.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -60,25 +65,6 @@ export default function AdminLogin() {
         )}
 
         <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Email:</label>
-            <input
-              type="text"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="user"
-              required
-              style={{
-                width: '100%',
-                padding: '12px',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                boxSizing: 'border-box',
-                fontSize: '16px'
-              }}
-            />
-          </div>
-
           <div style={{ marginBottom: '20px' }}>
             <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Heslo:</label>
             <input
@@ -119,7 +105,7 @@ export default function AdminLogin() {
         </form>
 
         <p style={{ textAlign: 'center', marginTop: '20px', color: '#666', fontSize: '14px' }}>
-          <a href="/" style={{ color: '#667eea', textDecoration: 'none' }}>← Zpět na domovskou stránku</a>
+          <Link href="/" style={{ color: '#667eea', textDecoration: 'none' }}>← Zpět na domovskou stránku</Link>
         </p>
       </div>
     </div>

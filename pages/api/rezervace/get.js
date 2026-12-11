@@ -1,5 +1,5 @@
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '../../../lib/firebase';
+import { requireAdmin } from '../../../lib/adminAuth';
+import { getReservations, getReservationsForDate } from '../../../lib/blobDatabase';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -7,17 +7,19 @@ export default async function handler(req, res) {
   }
 
   try {
-    const reservationsRef = collection(db, 'rezervace');
-    const snapshot = req.query.datum
-      ? await getDocs(query(reservationsRef, where('datum', '==', req.query.datum)))
-      : await getDocs(reservationsRef);
+    if (req.query.datum) {
+      const date = req.query.datum;
+      const parsedDate = typeof date === 'string' ? Date.parse(`${date}T00:00:00Z`) : Number.NaN;
+      if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+          !Number.isFinite(parsedDate) || new Date(parsedDate).toISOString().slice(0, 10) !== date) {
+        return res.status(400).json({ success: false, error: 'Neplatné datum' });
+      }
+      const rezervace = await getReservationsForDate(date);
+      return res.status(200).json({ success: true, data: rezervace });
+    }
 
-    const rezervace = snapshot.docs
-      .map((reservationDoc) => ({
-        id: reservationDoc.id,
-        ...reservationDoc.data(),
-      }))
-      .sort((a, b) => `${a.datum || ''} ${a.cas || ''}`.localeCompare(`${b.datum || ''} ${b.cas || ''}`));
+    if (!requireAdmin(req, res)) return;
+    const rezervace = await getReservations();
 
     return res.status(200).json({ success: true, data: rezervace });
   } catch (error) {

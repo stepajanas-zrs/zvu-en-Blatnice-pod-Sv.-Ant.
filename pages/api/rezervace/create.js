@@ -1,6 +1,5 @@
 import nodemailer from 'nodemailer';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../../lib/firebase';
+import { createReservation } from '../../../lib/blobDatabase';
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
@@ -31,35 +30,45 @@ export default async function handler(req, res) {
     poznamka,
   } = req.body || {};
 
-  if (!jmeno || !email || !datum || !cas) {
+  const name = typeof jmeno === 'string' ? jmeno.trim() : '';
+  const emailAddress = typeof email === 'string' ? email.trim() : '';
+  const date = typeof datum === 'string' ? datum : '';
+  const time = typeof cas === 'string' ? cas : '';
+  const normalizedTime = /^([01]\d|2[0-3])(?::00)?$/.test(time)
+    ? `${time.slice(0, 2)}:00`
+    : '';
+  const parsedDate = Date.parse(`${date}T00:00:00Z`);
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(parsedDate) &&
+    new Date(parsedDate).toISOString().slice(0, 10) === date;
+
+  if (!name || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress) ||
+      emailAddress.length > 254 || !validDate || !normalizedTime) {
     return res.status(400).json({ error: 'Chybějící povinná pole' });
   }
 
-  let reservationId;
-
+  let reservation;
   try {
-    // Uložit nejdřív do Firestore, aby chyba e-mailu rezervaci nezahodila.
-    const reservation = {
-      jmeno,
-      email,
-      telefon: telefon || '',
-      datum,
-      cas,
-      akce: akce || '',
-      pocet_osob: pocet_osob || '',
-      mista: mista || '',
+    reservation = await createReservation({
+      jmeno: name,
+      email: emailAddress,
+      telefon: typeof telefon === 'string' ? telefon.trim().slice(0, 40) : '',
+      datum: date,
+      cas: normalizedTime,
+      akce: typeof akce === 'string' ? akce.trim().slice(0, 80) : '',
+      pocet_osob: String(pocet_osob || '').slice(0, 10),
+      mista: typeof mista === 'string' ? mista.trim().slice(0, 120) : '',
       zasuvka: Boolean(zasuvka),
       elektrina: Boolean(elektrina),
-      poznamka: poznamka || '',
-      status: 'pending',
-      createdAt: serverTimestamp(),
-    };
-
-    const docRef = await addDoc(collection(db, 'rezervace'), reservation);
-    reservationId = docRef.id;
+      poznamka: typeof poznamka === 'string' ? poznamka.trim().slice(0, 1000) : '',
+    });
   } catch (error) {
-    console.error('Chyba při ukládání rezervace do Firestore:', error);
+    console.error('Chyba při ukládání rezervace:', error);
     return res.status(500).json({ error: 'Rezervaci se nepodařilo uložit' });
+  }
+
+  if (!reservation) {
+    return res.status(409).json({ error: 'Vybraný termín je již obsazený' });
   }
 
   // E-mail je pouze upozornění; jeho chyba nesmí způsobit opakované odeslání rezervace.
@@ -67,37 +76,15 @@ export default async function handler(req, res) {
     await Promise.all([
       transporter.sendMail({
         from: process.env.EMAIL_FROM,
-        to: email,
+        to: emailAddress,
         subject: 'Potvrzení rezervace - Zvučení Blatnické',
-        html: `
-          <h2>Děkujeme za vaši rezervaci!</h2>
-          <p>Vaše rezervace byla přijata a čeká na schválení administrátora.</p>
-          <hr>
-          <p><strong>Detaily rezervace:</strong></p>
-          <ul>
-            <li>Jméno: ${jmeno}</li>
-            <li>Datum: ${datum}</li>
-            <li>Čas: ${cas}:00</li>
-            <li>Počet osob: ${pocet_osob || 'Neuvedeno'}</li>
-            <li>Akce: ${akce || 'Neurčeno'}</li>
-            <li>Zásuvka: ${zasuvka ? 'Ano' : 'Ne'}</li>
-            <li>Elektřina: ${elektrina ? 'Ano' : 'Ne'}</li>
-          </ul>
-          <p>Brzy se vám ozveme s potvrzením!</p>
-        `,
+        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum: ${date}\nČas: ${normalizedTime}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nZásuvka: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina: ${elektrina ? 'Ano' : 'Ne'}`,
       }),
       transporter.sendMail({
         from: process.env.EMAIL_FROM,
         to: process.env.ADMIN_EMAIL,
-        subject: `🔔 Nová rezervace od ${jmeno}`,
-        html: `
-          <h2>Nová rezervace!</h2>
-          <p><strong>Od:</strong> ${jmeno} (${email}, ${telefon || 'neuveden'})</p>
-          <p><strong>Datum:</strong> ${datum} v ${cas}:00</p>
-          <p><strong>Počet osob:</strong> ${pocet_osob || 'Neuvedeno'}</p>
-          <p><strong>Akce:</strong> ${akce || 'Neurčeno'}</p>
-          <p><strong>Poznámka:</strong> ${poznamka || '-'}</p>
-        `,
+        subject: `Nová rezervace od ${name.replace(/[\r\n]/g, ' ')}`,
+        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum: ${date} v ${normalizedTime}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPoznámka: ${poznamka || '-'}`,
       }),
     ]);
   } catch (error) {
@@ -106,7 +93,7 @@ export default async function handler(req, res) {
 
   return res.status(201).json({
     success: true,
-    id: reservationId,
+    id: reservation.id,
     message: 'Rezervace byla uložena',
   });
 }

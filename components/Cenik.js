@@ -1,60 +1,71 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
-export default function Cenik({ admin = false, onSaved = null, refreshTrigger = 0 }) {
+export default function Cenik({ admin = false, onUnauthorized, refreshTrigger = 0 }) {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
 
-  const loadCenik = async () => {
+  const loadCenik = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
       const res = await fetch("/api/cenik");
-      const d = await res.json();
-      setText(d.text || "");
-    } catch (e) {
-      console.error("Chyba při načítání ceníku:", e);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Ceník se nepodařilo načíst.");
+      setText(typeof data.text === "string" ? data.text : "");
+    } catch (error) {
+      setError(error.message || "Ceník se nepodařilo načíst.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
     loadCenik();
-  }, [refreshTrigger]);
+  }, [loadCenik, refreshTrigger]);
 
   const saveCenik = async () => {
     setSaving(true);
+    setError("");
+    setSaved(false);
     try {
       const res = await fetch("/api/cenik", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({ text })
       });
-      if (res.ok) {
-        alert("Ceník uložen!");
-        if (onSaved) {
-          onSaved();
-        }
-      } else {
-        alert("Chyba při ukládání ceníku");
+      const data = await res.json();
+      if (res.status === 401 && onUnauthorized) {
+        onUnauthorized();
+        return;
       }
-    } catch (e) {
-      alert("Chyba: " + e.message);
+      if (!res.ok) throw new Error(data.error || "Ceník se nepodařilo uložit.");
+      setSaved(true);
+    } catch (error) {
+      setError(error.message || "Ceník se nepodařilo uložit.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   if (loading) return <div>Načítám...</div>;
 
   return (
-    <div>
+    <section style={{ background: "#fff", padding: 20, borderRadius: 8, boxShadow: "0 2px 4px rgba(0,0,0,0.1)" }}>
       <h2>Ceník</h2>
+      {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
+      {saved && <p role="status" style={{ color: "#067647" }}>Ceník byl uložen.</p>}
       {admin ? (
         <>
-          <textarea 
-            rows={8} 
-            style={{ width: "100%" }}
-            value={text} 
-            onChange={e => setText(e.target.value)} 
+          <label htmlFor="cenik-text">Text ceníku</label>
+          <textarea
+            id="cenik-text"
+            rows={8}
+            style={{ width: "100%", boxSizing: "border-box", marginTop: 8 }}
+            value={text}
+            onChange={e => setText(e.target.value)}
           />
           <br />
           <button onClick={saveCenik} disabled={saving} style={{ marginTop: 10 }}>
@@ -62,10 +73,10 @@ export default function Cenik({ admin = false, onSaved = null, refreshTrigger = 
           </button>
         </>
       ) : (
-        <div style={{ border: "1px solid #ccc", padding: 15, borderRadius: 5, background: "#f9f9f9", whiteSpace: "pre-wrap" }}>
+        <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
           {text || "Zatím není žádný obsah."}
         </div>
       )}
-    </div>
+    </section>
   );
 }

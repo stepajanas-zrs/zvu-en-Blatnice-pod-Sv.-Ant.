@@ -1,9 +1,5 @@
-// ODSTRAŇ TYTO ŘÁDKY:
-// Místo '@/lib/firebaseService' použijeme přímou relativní cestu:
-// import { ... } from '../../../lib/firebaseService'; 
-
-// A NAHRAĎ JE TÍMTO (dosaď to, co z toho souboru reálně potřebuješ, nejčastěji db):
-import { db } from '../../../lib/firebaseService';
+import { requireAdmin } from '../../../lib/adminAuth';
+import { deleteReservation, updateReservation } from '../../../lib/blobDatabase';
 
 export default async function handler(req, res) {
   const { id } = req.query;
@@ -14,7 +10,9 @@ export default async function handler(req, res) {
 
   if (req.method === 'DELETE') {
     try {
-      await deleteRezervace(id);
+      if (!requireAdmin(req, res)) return;
+      const deleted = await deleteReservation(id);
+      if (!deleted) return res.status(404).json({ error: 'Rezervace nebyla nalezena' });
       return res.status(200).json({ success: true, message: 'Rezervace byla smazána' });
     } catch (error) {
       console.error('Chyba:', error);
@@ -24,8 +22,28 @@ export default async function handler(req, res) {
 
   if (req.method === 'PUT') {
     try {
-      const data = req.body;
-      await updateRezervace(id, data);
+      if (!requireAdmin(req, res)) return;
+      const {
+        jmeno, email, telefon, datum, cas, akce, pocet_osob, mista,
+        zasuvka, elektrina, poznamka, status,
+      } = req.body || {};
+      const parsedDate = typeof datum === 'string' ? Date.parse(`${datum}T00:00:00Z`) : Number.NaN;
+      if (typeof datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(datum) ||
+          !Number.isFinite(parsedDate) || new Date(parsedDate).toISOString().slice(0, 10) !== datum ||
+          typeof cas !== 'string' || !/^([01]\d|2[0-3]):00$/.test(cas) ||
+          typeof jmeno !== 'string' || !jmeno.trim() || jmeno.length > 120 ||
+          typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+          (status !== undefined && !['pending', 'approved', 'rejected'].includes(status))) {
+        return res.status(400).json({ error: 'Neplatná data rezervace' });
+      }
+
+      const result = await updateReservation(id, {
+        jmeno, email, telefon, datum, cas, akce, pocet_osob, mista,
+        zasuvka: Boolean(zasuvka), elektrina: Boolean(elektrina), poznamka,
+        ...(status ? { status } : {}),
+      });
+      if (!result) return res.status(404).json({ error: 'Rezervace nebyla nalezena' });
+      if (result.conflict) return res.status(409).json({ error: 'Vybraný termín je již obsazený' });
       return res.status(200).json({ success: true, message: 'Rezervace byla aktualizována' });
     } catch (error) {
       console.error('Chyba:', error);
