@@ -6,10 +6,12 @@ export default function RezervaceForm() {
     jmeno: '',
     email: '',
     telefon: '',
+    adresa: '',
     datum: '',
     cas: '',
     akce: '',
     pocet_osob: '',
+    pocet_mikrofonu: '',
     mista: '',
     zasuvka: false,
     elektrina: false,
@@ -47,10 +49,12 @@ export default function RezervaceForm() {
           jmeno: '',
           email: '',
           telefon: '',
+          adresa: '',
           datum: '',
           cas: '',
           akce: '',
           pocet_osob: '',
+          pocet_mikrofonu: '',
           mista: '',
           zasuvka: false,
           elektrina: false,
@@ -73,6 +77,7 @@ export default function RezervaceForm() {
       {message && <div className={styles.message}>{message}</div>}
 
       <form onSubmit={handleSubmit} className={styles.form}>
+        <p>Vyplňte prosím alespoň jeden kontakt: e-mail nebo telefon.</p>
         <div className={styles.row}>
           <input
             type="text"
@@ -85,10 +90,10 @@ export default function RezervaceForm() {
           <input
             type="email"
             name="email"
-            placeholder="Email *"
+            placeholder="Email (nebo telefon)"
             value={formData.email}
             onChange={handleChange}
-            required
+            required={!formData.telefon.trim()}
           />
         </div>
 
@@ -96,8 +101,19 @@ export default function RezervaceForm() {
           <input
             type="tel"
             name="telefon"
-            placeholder="Telefon"
+            placeholder="Telefon (nebo e-mail)"
             value={formData.telefon}
+            onChange={handleChange}
+            required={!formData.email.trim()}
+          />
+        </div>
+
+        <div className={styles.row}>
+          <input
+            type="text"
+            name="adresa"
+            placeholder="Adresa místa konání"
+            value={formData.adresa}
             onChange={handleChange}
           />
           <input
@@ -145,6 +161,17 @@ export default function RezervaceForm() {
             onChange={handleChange}
           />
         </div>
+
+        <input
+          type="number"
+          name="pocet_mikrofonu"
+          placeholder="Počet potřebných mikrofonů (nepovinné)"
+          value={formData.pocet_mikrofonu}
+          onChange={handleChange}
+          min="0"
+          max="100"
+          step="1"
+        />
 
         <div className={styles.checkboxRow}>
           <label>

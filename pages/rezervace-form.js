@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 
 export default function RezervaceForm() {
   const router = useRouter();
@@ -13,10 +14,12 @@ export default function RezervaceForm() {
     jmeno: '',
     email: '',
     telefon: '',
+    adresa: '',
     datum: '',
     cas: '',
     akce: '',
     pocet_osob: '1',
+    pocet_mikrofonu: '',
     mista: '',
     zasuvka: false,
     elektrina: false,
@@ -115,7 +118,7 @@ export default function RezervaceForm() {
       }}>
         <h1 style={{ color: '#155724' }}>✅ Rezervace vytvořena!</h1>
         <p style={{ color: '#155724', fontSize: '16px' }}>
-          Potvrzení bylo odesláno na váš email. Vrátím vás na domovskou stránku...
+          Brzy se vám ozveme na uvedený e-mail nebo telefon. Vrátím vás na domovskou stránku...
         </p>
       </div>
     );
@@ -124,7 +127,7 @@ export default function RezervaceForm() {
   return (
     <div style={{ maxWidth: '700px', margin: '30px auto', padding: '20px' }}>
       <h1>📝 Nová rezervace</h1>
-      <p style={{ color: '#666', marginBottom: '30px' }}>Vyplň formulář pro vytvoření nové rezervace</p>
+      <p style={{ color: '#666', marginBottom: '30px' }}>Vyplň formulář pro vytvoření nové rezervace. Stačí uvést e-mail nebo telefon.</p>
 
       {error && (
         <div style={{
@@ -166,14 +169,14 @@ export default function RezervaceForm() {
 
           <div style={{ marginBottom: '15px' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
-              Email: <span style={{ color: 'red' }}>*</span>
+              E-mail (nebo telefon):
             </label>
             <input
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
-              required
+              required={!formData.telefon.trim()}
               style={{
                 width: '100%',
                 padding: '8px',
@@ -187,7 +190,7 @@ export default function RezervaceForm() {
 
           <div style={{ marginBottom: '15px' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
-              Telefon (+420/+421): <span style={{ color: 'red' }}>*</span>
+              Telefon (+420/+421) (nebo e-mail):
             </label>
             <input
               type="tel"
@@ -195,7 +198,7 @@ export default function RezervaceForm() {
               value={formData.telefon}
               onChange={handleChange}
               placeholder="+420 123 456 789"
-              required
+              required={!formData.email.trim()}
               style={{
                 width: '100%',
                 padding: '8px',
@@ -205,6 +208,19 @@ export default function RezervaceForm() {
               }}
             />
             {errors.telefon && <p style={{ color: 'red', fontSize: '12px' }}>{errors.telefon}</p>}
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
+              Adresa místa konání:
+            </label>
+            <input
+              type="text"
+              name="adresa"
+              value={formData.adresa}
+              onChange={handleChange}
+              style={{ width: '100%', padding: '8px', border: '1px solid #ddd', borderRadius: '4px', boxSizing: 'border-box' }}
+            />
           </div>
         </fieldset>
 
@@ -317,6 +333,22 @@ export default function RezervaceForm() {
 
           <div style={{ marginBottom: '15px' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
+              Počet potřebných mikrofonů (nepovinné):
+            </label>
+            <input
+              type="number"
+              name="pocet_mikrofonu"
+              value={formData.pocet_mikrofonu}
+              onChange={handleChange}
+              min="0"
+              max="100"
+              step="1"
+              style={{ width: '100%', padding: '8px', border: '1px solid #ddd', borderRadius: '4px', boxSizing: 'border-box' }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
               Místa v rezervaci:
             </label>
             <input
@@ -409,7 +441,7 @@ export default function RezervaceForm() {
             {loading ? '⏳ Odesílám...' : '✅ Odeslat rezervaci'}
           </button>
 
-          <a
+          <Link
             href="/"
             style={{
               padding: '12px 20px',
@@ -423,7 +455,7 @@ export default function RezervaceForm() {
             }}
           >
             ← Zpět
-          </a>
+          </Link>
         </div>
       </form>
     </div>
