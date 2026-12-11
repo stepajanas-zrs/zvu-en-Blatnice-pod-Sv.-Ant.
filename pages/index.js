@@ -1,4 +1,6 @@
 import RezervaceForm from '../components/RezervaceForm';
+import Cenik from '../components/Cenik';
+import Link from 'next/link';
 import styles from '../styles/Home.module.css';
 
 export default function Home() {
@@ -12,12 +14,13 @@ export default function Home() {
       </header>
 
       <main>
+        <Cenik />
         <RezervaceForm />
       </main>
 
       <footer className={styles.footer}>
         <p>&copy; 2026 ZVU Blatnická pod Sv. Antonínkem. Všechna práva vyhrazena.</p>
-        <p><a href="/admin/login/">Admin panel</a></p>
+        <p><Link href="/admin/login/">Admin panel</Link></p>
       </footer>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
+import Cenik from '../../components/Cenik';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -148,6 +149,13 @@ export default function AdminDashboard() {
       </div>
 
       <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '20px' }}>
+        <div style={{ marginBottom: 30 }}>
+          <Cenik
+            admin
+            onUnauthorized={() => router.replace('/admin/login')}
+          />
+        </div>
+
         {/* Statistiky */}
         <div style={{
           display: 'grid',
