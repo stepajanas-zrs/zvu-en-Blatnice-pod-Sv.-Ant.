@@ -19,7 +19,7 @@ export default function Home() {
       </main>
 
       <footer className={styles.footer}>
-        <p>&copy; 2026 ZVU Blatnická pod Sv. Antonínkem. Všechna práva vyhrazena.</p>
+        <p>&copy; 2026 ZVUČENÍ Blatnické pod Sv. Ant. Všechna práva vyhrazena.</p>
         <p><Link href="/admin/login/">Admin panel</Link></p>
       </footer>
     </div>
