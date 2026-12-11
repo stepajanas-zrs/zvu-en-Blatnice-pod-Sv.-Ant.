@@ -7,7 +7,7 @@ Moderní rezervační systém pro tradiční akci Zvučení Blatnické pod Sv. A
 ✅ Rezervační formulář  
 ✅ Admin panel - správa rezervací  
 ✅ Email notifikace - automatické emaily  
-✅ Firebase Firestore - bezpečná databáze  
+✅ Vercel Blob - trvalé JSON soubory pro ceník a rezervace
 ✅ Responsivní design  
 
 ## 📋 Instalace
@@ -21,7 +21,16 @@ Otevři: http://localhost:3000
 
 ## ⚙️ Konfigurace
 
-Vytvoř `.env.local` s tvými Firebase a email údaji.
+Vytvoř Vercel Blob store a nastav ve Vercelu jeho `BLOB_READ_WRITE_TOKEN`. Nastav také
+serverové proměnné `ADMIN_PASSWORD` a `ADMIN_SESSION_SECRET` (náhodný tajný řetězec),
+plus SMTP proměnné `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE`, `EMAIL_USER`,
+`EMAIL_PASSWORD`, `EMAIL_FROM` a `ADMIN_EMAIL`. Stejné proměnné nastav i lokálně
+v `.env.local`, pokud aplikaci spouštíš mimo Vercel.
+
+Ceník se ukládá do privátního souboru `cenik.json`; každá rezervace do samostatného
+privátního JSON souboru. Osobní údaje nejsou ukládány do Git repozitáře. Termín se
+rezervuje atomicky, takže dvě současné žádosti nemohou obsadit stejný čas.
+Původní rezervace ve Firestore se automaticky nepřenášejí.
 
 ## 👨‍💼 Admin Panel
 

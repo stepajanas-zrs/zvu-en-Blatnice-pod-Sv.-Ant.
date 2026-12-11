@@ -1,27 +1,33 @@
-// In-memory storage
-let cenik_data = { text: "Ceník zvučení a služeb" };
+import seedPriceList from '../../data/cenik.json';
+import { requireAdmin } from '../../lib/adminAuth';
+import { getPriceList, savePriceList } from '../../lib/blobDatabase';
 
-export default function handler(req, res) {
-  // CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
+export default async function handler(req, res) {
   if (req.method === 'GET') {
-    return res.status(200).json(cenik_data);
+    try {
+      const priceList = await getPriceList();
+      return res.status(200).json(priceList || seedPriceList);
+    } catch (error) {
+      console.error('Chyba při načítání ceníku:', error);
+      return res.status(500).json({ error: 'Ceník se nepodařilo načíst' });
+    }
   }
 
   if (req.method === 'POST') {
-    if (req.body && req.body.text !== undefined) {
-      cenik_data = { text: req.body.text };
-      return res.status(200).json({ ok: true, message: "Ceník uložen" });
+    if (!requireAdmin(req, res)) return;
+    if (typeof req.body?.text !== 'string') {
+      return res.status(400).json({ error: "Chybí 'text' v požadavku" });
     }
-    return res.status(400).json({ error: "Chybí 'text' v požadavku" });
+
+    try {
+      await savePriceList({ text: req.body.text });
+      return res.status(200).json({ ok: true, message: 'Ceník uložen' });
+    } catch (error) {
+      console.error('Chyba při ukládání ceníku:', error);
+      return res.status(500).json({ error: 'Ceník se nepodařilo uložit' });
+    }
   }
 
-  return res.status(405).json({ error: "Method not allowed" });
+  res.setHeader('Allow', 'GET, POST');
+  return res.status(405).json({ error: 'Metoda není povolena' });
 }
