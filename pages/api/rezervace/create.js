@@ -128,7 +128,7 @@ export default async function handler(req, res) {
       }),
       transporter.sendMail({
         from: process.env.EMAIL_FROM,
-        to: process.env.ADMIN_EMAIL,
+        to: process.env.ADMIN_EMAIL || 'zvuceni.blatnicepodsvant@gmail.com',
         subject: `Nová rezervace od ${name.replace(/[\r\n]/g, ' ')}`,
         text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum začátku: ${date}\nDatum konce: ${endDate}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}\nZajistit podkres: ${needPodkres ? 'Ano' : 'Ne'}\nTéma podkresu: ${needPodkres ? podkresTheme : 'Neuvedeno'}\nPoznámka: ${poznamka || '-'}`,
       }),
