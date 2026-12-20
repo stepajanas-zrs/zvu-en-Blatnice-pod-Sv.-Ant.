@@ -32,11 +32,15 @@ export default async function handler(req, res) {
     zasuvka,
     elektrina_230,
     elektrina_400,
+    zajistit_podkres,
+    tema_podkresu,
     poznamka,
   } = req.body || {};
 
   const name = typeof jmeno === 'string' ? jmeno.trim() : '';
   const emailAddress = typeof email === 'string' ? email.trim() : '';
+  const podkresTheme = typeof tema_podkresu === 'string' ? tema_podkresu.trim() : '';
+  const needPodkres = Boolean(zajistit_podkres);
   const date = typeof datum === 'string' ? datum : '';
   const endDate = typeof datum_konec === 'string' ? datum_konec : '';
   const time = typeof cas === 'string' ? cas : '';
@@ -78,6 +82,9 @@ export default async function handler(req, res) {
   if (!validMicrophoneCount) {
     return res.status(400).json({ error: 'Počet mikrofonů musí být nezáporné celé číslo do 100' });
   }
+  if (needPodkres && (!podkresTheme || podkresTheme.length > 300)) {
+    return res.status(400).json({ error: 'Zadejte téma podkresu' });
+  }
 
   let reservation;
   try {
@@ -97,6 +104,8 @@ export default async function handler(req, res) {
       zasuvka: Boolean(zasuvka),
       elektrina_230: Boolean(elektrina_230),
       elektrina_400: Boolean(elektrina_400),
+      zajistit_podkres: needPodkres,
+      tema_podkresu: needPodkres ? podkresTheme.slice(0, 300) : '',
       poznamka: typeof poznamka === 'string' ? poznamka.trim().slice(0, 1000) : '',
     });
   } catch (error) {
@@ -115,13 +124,13 @@ export default async function handler(req, res) {
         from: process.env.EMAIL_FROM,
         to: emailAddress,
         subject: 'Potvrzení rezervace - Zvučení Blatnické',
-        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum začátku: ${date}\nDatum konce: ${endDate}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}`,
+        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum začátku: ${date}\nDatum konce: ${endDate}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}\nZajistit podkres: ${needPodkres ? 'Ano' : 'Ne'}\nTéma podkresu: ${needPodkres ? podkresTheme : 'Neuvedeno'}`,
       }),
       transporter.sendMail({
         from: process.env.EMAIL_FROM,
         to: process.env.ADMIN_EMAIL,
         subject: `Nová rezervace od ${name.replace(/[\r\n]/g, ' ')}`,
-        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum začátku: ${date}\nDatum konce: ${endDate}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}\nPoznámka: ${poznamka || '-'}`,
+        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum začátku: ${date}\nDatum konce: ${endDate}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}\nZajistit podkres: ${needPodkres ? 'Ano' : 'Ne'}\nTéma podkresu: ${needPodkres ? podkresTheme : 'Neuvedeno'}\nPoznámka: ${poznamka || '-'}`,
       }),
     ]);
   } catch (error) {

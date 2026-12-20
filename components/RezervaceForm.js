@@ -18,6 +18,8 @@ export default function RezervaceForm() {
     zasuvka: false,
     elektrina_230: false,
     elektrina_400: false,
+    zajistit_podkres: false,
+    tema_podkresu: '',
     poznamka: '',
   });
 
@@ -107,6 +109,8 @@ export default function RezervaceForm() {
           zasuvka: false,
           elektrina_230: false,
           elektrina_400: false,
+          zajistit_podkres: false,
+          tema_podkresu: '',
           poznamka: '',
         });
         setBookedSlots([]);
@@ -366,7 +370,33 @@ export default function RezervaceForm() {
               />
               Elektřina 400V
             </label>
+            <label>
+              <input
+                type="checkbox"
+                name="zajistit_podkres"
+                checked={formData.zajistit_podkres}
+                onChange={handleChange}
+              />
+              Zajistit podkres
+            </label>
           </div>
+          {formData.zajistit_podkres && (
+            <label>
+              Téma podkresu *
+              <input
+                type="text"
+                name="tema_podkresu"
+                value={formData.tema_podkresu}
+                onChange={handleChange}
+                required
+                placeholder="Zadejte téma podkresu"
+                className={errors.tema_podkresu ? styles.invalid : ''}
+              />
+              {errors.tema_podkresu && (
+                <span className={styles.fieldError}>{errors.tema_podkresu}</span>
+              )}
+            </label>
+          )}
         </fieldset>
 
         <fieldset className={styles.fieldset}>
