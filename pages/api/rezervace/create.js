@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { createReservation } from '../../../lib/blobDatabase';
+import { sendReservationPush } from '../../../lib/pushNotifications';
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
@@ -135,6 +136,12 @@ export default async function handler(req, res) {
     ]);
   } catch (error) {
     console.error('Rezervace je uložena, ale e-mail se nepodařilo odeslat:', error);
+  }
+
+  try {
+    await sendReservationPush(reservation);
+  } catch (error) {
+    console.error('Rezervace je uložena, ale push oznámení se nepodařilo odeslat:', error);
   }
 
   return res.status(201).json({

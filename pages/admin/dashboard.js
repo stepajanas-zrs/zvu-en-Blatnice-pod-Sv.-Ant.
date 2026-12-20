@@ -2,6 +2,12 @@ import { Fragment, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Cenik from '../../components/Cenik';
 
+function decodeVapidPublicKey(value) {
+  const padding = '='.repeat((4 - value.length % 4) % 4);
+  const base64 = `${value}${padding}`.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(window.atob(base64), (character) => character.charCodeAt(0));
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
   const [rezervace, setRezervace] = useState([]);
@@ -10,6 +16,9 @@ export default function AdminDashboard() {
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
   const [expandedReservationId, setExpandedReservationId] = useState(null);
+  const [pushLoading, setPushLoading] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushMessage, setPushMessage] = useState('');
 
   const fetchRezervace = useCallback(async () => {
     try {
@@ -50,6 +59,97 @@ export default function AdminDashboard() {
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.getRegistration('/').then(async (registration) => {
+      const subscription = await registration?.pushManager.getSubscription();
+      setPushEnabled(Boolean(subscription));
+    }).catch((pushError) => {
+      console.error('Nepodařilo se zjistit stav oznámení:', pushError);
+    });
+  }, []);
+
+  const enablePushNotifications = async () => {
+    setPushLoading(true);
+    setPushMessage('');
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        throw new Error('Tento prohlížeč nepodporuje webová oznámení.');
+      }
+
+      const configResponse = await fetch('/api/admin/push-subscriptions');
+      if (configResponse.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+      const config = await configResponse.json();
+      if (!configResponse.ok) throw new Error(config.error || 'Nastavení oznámení se nepodařilo načíst.');
+      if (!config.configured || !config.publicKey) {
+        throw new Error('Push oznámení ještě nejsou nakonfigurována na serveru.');
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setPushMessage('Povolení oznámení nebylo uděleno.');
+        return;
+      }
+
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      const subscription = await registration.pushManager.getSubscription() ||
+        await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeVapidPublicKey(config.publicKey),
+        });
+      const response = await fetch('/api/admin/push-subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: subscription.toJSON() }),
+      });
+      const data = await response.json();
+      if (response.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+      if (!response.ok) throw new Error(data.error || 'Oznámení se nepodařilo zapnout.');
+
+      setPushEnabled(true);
+      setPushMessage('Zapnuto pouze pro oznámení z tohoto rezervačního webu.');
+    } catch (pushError) {
+      setPushMessage(pushError.message || 'Oznámení se nepodařilo zapnout.');
+    } finally {
+      setPushLoading(false);
+    }
+  };
+
+  const disablePushNotifications = async () => {
+    setPushLoading(true);
+    setPushMessage('');
+    try {
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      const subscription = await registration?.pushManager.getSubscription();
+      if (subscription) {
+        const response = await fetch('/api/admin/push-subscriptions', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        });
+        const data = await response.json();
+        if (response.status === 401) {
+          router.replace('/admin/login');
+          return;
+        }
+        if (!response.ok) throw new Error(data.error || 'Oznámení se nepodařilo vypnout.');
+        await subscription.unsubscribe();
+      }
+      setPushEnabled(false);
+      setPushMessage('Oznámení z tohoto zařízení jsou vypnutá.');
+    } catch (pushError) {
+      setPushMessage(pushError.message || 'Oznámení se nepodařilo vypnout.');
+    } finally {
+      setPushLoading(false);
+    }
+  };
 
   const handleDelete = async (id) => {
     if (!confirm('Opravdu chceš smazat tuto rezervaci?')) return;
@@ -150,6 +250,42 @@ export default function AdminDashboard() {
       </div>
 
       <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '20px' }}>
+        <section style={{
+          background: 'white',
+          padding: '18px 20px',
+          marginBottom: '24px',
+          borderRadius: '8px',
+          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px',
+          flexWrap: 'wrap'
+        }}>
+          <div>
+            <h2 style={{ margin: '0 0 6px' }}>Upozornění na nové rezervace</h2>
+            <p style={{ margin: 0, color: '#555' }}>
+              Upozornění chodí pouze z tohoto webu na toto zařízení.
+            </p>
+            {pushMessage && <p role="status" style={{ margin: '8px 0 0', color: '#555' }}>{pushMessage}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={pushEnabled ? disablePushNotifications : enablePushNotifications}
+            disabled={pushLoading}
+            style={{
+              background: pushEnabled ? '#6c757d' : '#28a745',
+              color: 'white',
+              border: 'none',
+              padding: '10px 16px',
+              borderRadius: '4px',
+              cursor: pushLoading ? 'wait' : 'pointer'
+            }}
+          >
+            {pushLoading ? 'Chvíli strpení...' : pushEnabled ? 'Vypnout upozornění' : 'Zapnout upozornění'}
+          </button>
+        </section>
+
         <div style={{ marginBottom: 30 }}>
           <Cenik
             admin

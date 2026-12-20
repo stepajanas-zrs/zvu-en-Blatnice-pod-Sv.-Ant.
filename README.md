@@ -27,6 +27,9 @@ plus SMTP proměnné `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE`, `EMAIL_USER`,
 `EMAIL_PASSWORD`, `EMAIL_FROM` a `ADMIN_EMAIL`. Stejné proměnné nastav i lokálně
 v `.env.local`, pokud aplikaci spouštíš mimo Vercel. Pokud `ADMIN_EMAIL` nenastavíš,
 oznámení se posílají na `zvuceni.blatnicepodsvant@gmail.com`.
+Pro bezplatná push oznámení nastav také `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`
+a `WEB_PUSH_SUBJECT`. Vygeneruj VAPID pár příkazem `npx web-push generate-vapid-keys`
+a obě hodnoty nastav jako proměnné prostředí (soukromý klíč nikdy neukládej do Git).
 
 Ceník se ukládá do privátního souboru `cenik.json`; každá rezervace do samostatného
 privátního JSON souboru. Osobní údaje nejsou ukládány do Git repozitáře. Termín se
