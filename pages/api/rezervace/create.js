@@ -21,6 +21,7 @@ export default async function handler(req, res) {
     email,
     telefon,
     datum,
+    datum_konec,
     cas,
     cas_konec,
     adresa_mista,
@@ -37,6 +38,7 @@ export default async function handler(req, res) {
   const name = typeof jmeno === 'string' ? jmeno.trim() : '';
   const emailAddress = typeof email === 'string' ? email.trim() : '';
   const date = typeof datum === 'string' ? datum : '';
+  const endDate = typeof datum_konec === 'string' ? datum_konec : '';
   const time = typeof cas === 'string' ? cas : '';
   const venueAddress = typeof adresa_mista === 'string' ? adresa_mista.trim() : '';
   const microphoneCount = typeof pocet_mikrofonu === 'string'
@@ -59,10 +61,17 @@ export default async function handler(req, res) {
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     Number.isFinite(parsedDate) &&
     new Date(parsedDate).toISOString().slice(0, 10) === date;
+  const parsedEndDate = Date.parse(`${endDate}T00:00:00Z`);
+  const validEndDate = /^\d{4}-\d{2}-\d{2}$/.test(endDate) &&
+    Number.isFinite(parsedEndDate) &&
+    new Date(parsedEndDate).toISOString().slice(0, 10) === endDate &&
+    parsedEndDate >= parsedDate;
+  const combinedEndIsAfterStart = parsedEndDate > parsedDate ||
+    (endDate === date && endHour > startHour);
 
   if (!name || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress) ||
-      emailAddress.length > 254 || !validDate || !normalizedTime ||
-      !normalizedEndTime || !validTimeRange ||
+      emailAddress.length > 254 || !validDate || !validEndDate || !normalizedTime ||
+      !normalizedEndTime || !validTimeRange || !combinedEndIsAfterStart ||
       !venueAddress || venueAddress.length > 300) {
     return res.status(400).json({ error: 'Chybějící povinná pole' });
   }
@@ -77,6 +86,7 @@ export default async function handler(req, res) {
       email: emailAddress,
       telefon: typeof telefon === 'string' ? telefon.trim().slice(0, 40) : '',
       datum: date,
+      datum_konec: endDate,
       cas: normalizedTime,
       cas_konec: normalizedEndTime,
       adresa_mista: venueAddress,
@@ -105,13 +115,13 @@ export default async function handler(req, res) {
         from: process.env.EMAIL_FROM,
         to: emailAddress,
         subject: 'Potvrzení rezervace - Zvučení Blatnické',
-        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum: ${date}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}`,
+        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum začátku: ${date}\nDatum konce: ${endDate}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}`,
       }),
       transporter.sendMail({
         from: process.env.EMAIL_FROM,
         to: process.env.ADMIN_EMAIL,
         subject: `Nová rezervace od ${name.replace(/[\r\n]/g, ' ')}`,
-        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum: ${date}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}\nPoznámka: ${poznamka || '-'}`,
+        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum začátku: ${date}\nDatum konce: ${endDate}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}\nPoznámka: ${poznamka || '-'}`,
       }),
     ]);
   } catch (error) {

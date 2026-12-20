@@ -7,6 +7,7 @@ export default function RezervaceForm() {
     email: '',
     telefon: '',
     datum: '',
+    datum_konec: '',
     cas: '',
     cas_konec: '',
     adresa_mista: '',
@@ -52,10 +53,16 @@ export default function RezervaceForm() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
+    setFormData(prev => {
+      const next = {
+        ...prev,
+        [name]: type === 'checkbox' ? checked : value,
+      };
+      if (name === 'datum' && (!prev.datum_konec || prev.datum_konec < value)) {
+        next.datum_konec = value;
+      }
+      return next;
+    });
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
@@ -89,6 +96,7 @@ export default function RezervaceForm() {
           email: '',
           telefon: '',
           datum: '',
+          datum_konec: '',
           cas: '',
           cas_konec: '',
           adresa_mista: '',
@@ -186,19 +194,34 @@ export default function RezervaceForm() {
 
         <fieldset className={styles.fieldset}>
           <legend>Datum a čas</legend>
-          <label>
-            Datum *
-            <input
-              type="date"
-              name="datum"
-              value={formData.datum}
-              onChange={handleChange}
-              min={today}
-              required
-              className={errors.datum ? styles.invalid : ''}
-            />
-            {errors.datum && <span className={styles.fieldError}>{errors.datum}</span>}
-          </label>
+          <div className={styles.row}>
+            <label>
+              Datum začátku *
+              <input
+                type="date"
+                name="datum"
+                value={formData.datum}
+                onChange={handleChange}
+                min={today}
+                required
+                className={errors.datum ? styles.invalid : ''}
+              />
+              {errors.datum && <span className={styles.fieldError}>{errors.datum}</span>}
+            </label>
+            <label>
+              Datum konce *
+              <input
+                type="date"
+                name="datum_konec"
+                value={formData.datum_konec}
+                onChange={handleChange}
+                min={formData.datum || today}
+                required
+                className={errors.datum_konec ? styles.invalid : ''}
+              />
+              {errors.datum_konec && <span className={styles.fieldError}>{errors.datum_konec}</span>}
+            </label>
+          </div>
           <div className={styles.row}>
             <label>
               Čas *
