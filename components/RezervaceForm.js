@@ -11,7 +11,6 @@ export default function RezervaceForm() {
     akce: '',
     pocet_osob: '',
     mista: '',
-    zasuvka: false,
     elektrina: false,
     poznamka: '',
   });
@@ -52,7 +51,6 @@ export default function RezervaceForm() {
           akce: '',
           pocet_osob: '',
           mista: '',
-          zasuvka: false,
           elektrina: false,
           poznamka: '',
         });
@@ -147,15 +145,6 @@ export default function RezervaceForm() {
         </div>
 
         <div className={styles.checkboxRow}>
-          <label>
-            <input
-              type="checkbox"
-              name="zasuvka"
-              checked={formData.zasuvka}
-              onChange={handleChange}
-            />
-            Potřebuji zásuvku
-          </label>
           <label>
             <input
               type="checkbox"
