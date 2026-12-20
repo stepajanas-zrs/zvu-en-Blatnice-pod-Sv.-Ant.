@@ -67,13 +67,6 @@ export default function RezervaceForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.cas && formData.cas_konec &&
-        formData.cas_konec.slice(0, 2) <= formData.cas.slice(0, 2)) {
-      setErrors({ cas_konec: 'Konec akce musí být později než začátek' });
-      setMessage('❌ Opravte zvýrazněná pole.');
-      setMessageType('error');
-      return;
-    }
     setLoading(true);
     setMessage('');
     setMessageType('');
@@ -130,7 +123,10 @@ export default function RezervaceForm() {
     timeSlots.push(`${String(hour).padStart(2, '0')}:00`);
   }
   const endTimeSlots = [];
-  for (let hour = 9; hour <= 20; hour++) {
+  for (let hour = 9; hour <= 23; hour++) {
+    endTimeSlots.push(`${String(hour).padStart(2, '0')}:00`);
+  }
+  for (let hour = 0; hour <= 3; hour++) {
     endTimeSlots.push(`${String(hour).padStart(2, '0')}:00`);
   }
 

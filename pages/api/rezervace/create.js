@@ -51,8 +51,10 @@ export default async function handler(req, res) {
   const normalizedEndTime = /^([01]\d|2[0-3])(?::00)?$/.test(endTime)
     ? `${endTime.slice(0, 2)}:00`
     : '';
-  const validTimeRange = normalizedTime && normalizedEndTime &&
-    normalizedEndTime.slice(0, 2) > normalizedTime.slice(0, 2);
+  const startHour = normalizedTime ? Number(normalizedTime.slice(0, 2)) : -1;
+  const endHour = normalizedEndTime ? Number(normalizedEndTime.slice(0, 2)) : -1;
+  const adjustedEndHour = endHour !== -1 && endHour <= startHour ? endHour + 24 : endHour;
+  const validTimeRange = startHour !== -1 && adjustedEndHour > startHour;
   const parsedDate = Date.parse(`${date}T00:00:00Z`);
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     Number.isFinite(parsedDate) &&

@@ -24,13 +24,14 @@ export default async function handler(req, res) {
     try {
       if (!requireAdmin(req, res)) return;
       const {
-        jmeno, email, telefon, datum, cas, akce, pocet_osob, mista,
+        jmeno, email, telefon, datum, cas, cas_konec, akce, pocet_osob, mista,
         zasuvka, elektrina_230, elektrina_400, poznamka, status,
       } = req.body || {};
       const parsedDate = typeof datum === 'string' ? Date.parse(`${datum}T00:00:00Z`) : Number.NaN;
       if (typeof datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(datum) ||
           !Number.isFinite(parsedDate) || new Date(parsedDate).toISOString().slice(0, 10) !== datum ||
           typeof cas !== 'string' || !/^([01]\d|2[0-3]):00$/.test(cas) ||
+          (cas_konec !== undefined && (typeof cas_konec !== 'string' || !/^([01]\d|2[0-3]):00$/.test(cas_konec))) ||
           typeof jmeno !== 'string' || !jmeno.trim() || jmeno.length > 120 ||
           typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
           (status !== undefined && !['pending', 'approved', 'rejected'].includes(status))) {
@@ -38,7 +39,7 @@ export default async function handler(req, res) {
       }
 
       const result = await updateReservation(id, {
-        jmeno, email, telefon, datum, cas, akce, pocet_osob, mista,
+        jmeno, email, telefon, datum, cas, cas_konec, akce, pocet_osob, mista,
         zasuvka: Boolean(zasuvka),
         elektrina_230: Boolean(elektrina_230),
         elektrina_400: Boolean(elektrina_400),
