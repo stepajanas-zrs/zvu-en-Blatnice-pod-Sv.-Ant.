@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Cenik from '../../components/Cenik';
 
@@ -9,6 +9,7 @@ export default function AdminDashboard() {
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
+  const [expandedReservationId, setExpandedReservationId] = useState(null);
 
   const fetchRezervace = useCallback(async () => {
     try {
@@ -233,50 +234,108 @@ export default function AdminDashboard() {
                 </thead>
                 <tbody>
                   {rezervace.map((r, idx) => (
-                    <tr key={r.id} style={{
-                      borderBottom: '1px solid #ddd',
-                      background: idx % 2 === 0 ? '#fff' : '#f9f9f9',
-                      transition: 'background 0.2s'
-                    }}>
-                      <td style={{ padding: '12px' }}>{r.jmeno}</td>
-                      <td style={{ padding: '12px' }}>{r.email}</td>
-                      <td style={{ padding: '12px' }}>{r.telefon}</td>
-                      <td style={{ padding: '12px' }}>{r.datum}</td>
-                      <td style={{ padding: '12px' }}>{r.cas}</td>
-                      <td style={{ padding: '12px' }}>{r.akce}</td>
-                      <td style={{ padding: '12px' }}>{r.pocet_osob}</td>
-                      <td style={{ padding: '12px', textAlign: 'center' }}>
-                        <button
-                          onClick={() => handleEdit(r)}
-                          style={{
-                            background: '#007bff',
-                            color: 'white',
-                            border: 'none',
-                            padding: '6px 12px',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            marginRight: '5px',
-                            fontSize: '12px'
-                          }}
-                        >
-                          ✏️ Editovat
-                        </button>
-                        <button
-                          onClick={() => handleDelete(r.id)}
-                          style={{
-                            background: '#dc3545',
-                            color: 'white',
-                            border: 'none',
-                            padding: '6px 12px',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontSize: '12px'
-                          }}
-                        >
-                          🗑️ Smazat
-                        </button>
-                      </td>
-                    </tr>
+                    <Fragment key={r.id}>
+                      <tr style={{
+                        borderBottom: '1px solid #ddd',
+                        background: idx % 2 === 0 ? '#fff' : '#f9f9f9',
+                        transition: 'background 0.2s'
+                      }}>
+                        <td style={{ padding: '12px' }}>{r.jmeno}</td>
+                        <td style={{ padding: '12px' }}>{r.email}</td>
+                        <td style={{ padding: '12px' }}>{r.telefon}</td>
+                        <td style={{ padding: '12px' }}>{r.datum}</td>
+                        <td style={{ padding: '12px' }}>{r.cas}</td>
+                        <td style={{ padding: '12px' }}>{r.akce}</td>
+                        <td style={{ padding: '12px' }}>{r.pocet_osob}</td>
+                        <td style={{ padding: '12px', textAlign: 'center' }}>
+                          <button
+                            onClick={() => setExpandedReservationId(
+                              expandedReservationId === r.id ? null : r.id
+                            )}
+                            aria-expanded={expandedReservationId === r.id}
+                            style={{
+                              background: '#17a2b8',
+                              color: 'white',
+                              border: 'none',
+                              padding: '6px 12px',
+                              borderRadius: '4px',
+                              cursor: 'pointer',
+                              marginRight: '5px',
+                              fontSize: '12px'
+                            }}
+                          >
+                            {expandedReservationId === r.id ? 'Skrýt údaje' : 'Zobrazit údaje'}
+                          </button>
+                          <button
+                            onClick={() => handleEdit(r)}
+                            style={{
+                              background: '#007bff',
+                              color: 'white',
+                              border: 'none',
+                              padding: '6px 12px',
+                              borderRadius: '4px',
+                              cursor: 'pointer',
+                              marginRight: '5px',
+                              fontSize: '12px'
+                            }}
+                          >
+                            ✏️ Editovat
+                          </button>
+                          <button
+                            onClick={() => handleDelete(r.id)}
+                            style={{
+                              background: '#dc3545',
+                              color: 'white',
+                              border: 'none',
+                              padding: '6px 12px',
+                              borderRadius: '4px',
+                              cursor: 'pointer',
+                              fontSize: '12px'
+                            }}
+                          >
+                            🗑️ Smazat
+                          </button>
+                        </td>
+                      </tr>
+                      {expandedReservationId === r.id && (
+                        <tr key={`${r.id}-details`}>
+                          <td colSpan="8" style={{ padding: '18px 24px', background: '#f1f5f9' }}>
+                            <div style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                              gap: '12px 24px'
+                            }}>
+                              {[
+                                ['Jméno', r.jmeno],
+                                ['E-mail', r.email],
+                                ['Telefon', r.telefon],
+                                ['Datum začátku', r.datum],
+                                ['Čas začátku', r.cas],
+                                ['Datum konce', r.datum_konec || r.datum],
+                                ['Čas konce', r.cas_konec],
+                                ['Adresa místa konání', r.adresa_mista],
+                                ['Typ akce', r.akce],
+                                ['Počet osob', r.pocet_osob],
+                                ['Počet mikrofonů', r.pocet_mikrofonu],
+                                ['Místa v rezervaci', r.mista],
+                                ['Potřebuji elektřinu', r.zasuvka ? 'Ano' : 'Ne'],
+                                ['Elektřina 230V', r.elektrina_230 ? 'Ano' : 'Ne'],
+                                ['Elektřina 400V', r.elektrina_400 ? 'Ano' : 'Ne'],
+                                ['Zajistit podkres', r.zajistit_podkres ? 'Ano' : 'Ne'],
+                                ...(r.zajistit_podkres ? [['Téma podkresu', r.tema_podkresu]] : []),
+                                ['Poznámka', r.poznamka],
+                                ['Stav', r.status],
+                              ].map(([label, value]) => (
+                                <div key={label}>
+                                  <strong>{label}:</strong>{' '}
+                                  {value === undefined || value === null || value === '' ? 'Neuvedeno' : value}
+                                </div>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
