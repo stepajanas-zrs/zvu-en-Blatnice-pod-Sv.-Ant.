@@ -25,7 +25,7 @@ export default async function handler(req, res) {
       if (!requireAdmin(req, res)) return;
       const {
         jmeno, email, telefon, datum, cas, akce, pocet_osob, mista,
-        zasuvka, elektrina, poznamka, status,
+        zasuvka, elektrina_230, elektrina_400, poznamka, status,
       } = req.body || {};
       const parsedDate = typeof datum === 'string' ? Date.parse(`${datum}T00:00:00Z`) : Number.NaN;
       if (typeof datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(datum) ||
@@ -39,7 +39,10 @@ export default async function handler(req, res) {
 
       const result = await updateReservation(id, {
         jmeno, email, telefon, datum, cas, akce, pocet_osob, mista,
-        zasuvka: Boolean(zasuvka), elektrina: Boolean(elektrina), poznamka,
+        zasuvka: Boolean(zasuvka),
+        elektrina_230: Boolean(elektrina_230),
+        elektrina_400: Boolean(elektrina_400),
+        poznamka,
         ...(status ? { status } : {}),
       });
       if (!result) return res.status(404).json({ error: 'Rezervace nebyla nalezena' });

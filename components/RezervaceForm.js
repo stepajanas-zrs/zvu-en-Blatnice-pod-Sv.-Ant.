@@ -15,7 +15,8 @@ export default function RezervaceForm() {
     pocet_mikrofonu: '',
     mista: '',
     zasuvka: false,
-    elektrina: false,
+    elektrina_230: false,
+    elektrina_400: false,
     poznamka: '',
   });
 
@@ -103,7 +104,8 @@ export default function RezervaceForm() {
           pocet_mikrofonu: '',
           mista: '',
           zasuvka: false,
-          elektrina: false,
+          elektrina_230: false,
+          elektrina_400: false,
           poznamka: '',
         });
         setBookedSlots([]);
@@ -330,11 +332,20 @@ export default function RezervaceForm() {
             <label>
               <input
                 type="checkbox"
-                name="elektrina"
-                checked={formData.elektrina}
+                name="elektrina_230"
+                checked={formData.elektrina_230}
                 onChange={handleChange}
               />
-              Elektřina 230V/400V dostupná
+              Elektřina 230V
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                name="elektrina_400"
+                checked={formData.elektrina_400}
+                onChange={handleChange}
+              />
+              Elektřina 400V
             </label>
           </div>
         </fieldset>

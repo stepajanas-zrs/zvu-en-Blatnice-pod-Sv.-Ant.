@@ -29,7 +29,8 @@ export default async function handler(req, res) {
     pocet_mikrofonu,
     mista,
     zasuvka,
-    elektrina,
+    elektrina_230,
+    elektrina_400,
     poznamka,
   } = req.body || {};
 
@@ -82,7 +83,8 @@ export default async function handler(req, res) {
       pocet_mikrofonu: microphoneCount,
       mista: typeof mista === 'string' ? mista.trim().slice(0, 120) : '',
       zasuvka: Boolean(zasuvka),
-      elektrina: Boolean(elektrina),
+      elektrina_230: Boolean(elektrina_230),
+      elektrina_400: Boolean(elektrina_400),
       poznamka: typeof poznamka === 'string' ? poznamka.trim().slice(0, 1000) : '',
     });
   } catch (error) {
@@ -101,13 +103,13 @@ export default async function handler(req, res) {
         from: process.env.EMAIL_FROM,
         to: emailAddress,
         subject: 'Potvrzení rezervace - Zvučení Blatnické',
-        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum: ${date}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nZásuvka: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina: ${elektrina ? 'Ano' : 'Ne'}`,
+        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum: ${date}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}`,
       }),
       transporter.sendMail({
         from: process.env.EMAIL_FROM,
         to: process.env.ADMIN_EMAIL,
         subject: `Nová rezervace od ${name.replace(/[\r\n]/g, ' ')}`,
-        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum: ${date}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPoznámka: ${poznamka || '-'}`,
+        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum: ${date}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPotřebuji elektřinu: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina 230V: ${elektrina_230 ? 'Ano' : 'Ne'}\nElektřina 400V: ${elektrina_400 ? 'Ano' : 'Ne'}\nPoznámka: ${poznamka || '-'}`,
       }),
     ]);
   } catch (error) {
