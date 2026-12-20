@@ -1,10 +1,11 @@
 .container {
   max-width: 800px;
   margin: 40px auto;
-  padding: 20px;
+  padding: 24px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
 }
 
 .container h1 {
@@ -20,22 +21,57 @@
   gap: 20px;
 }
 
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.fieldset legend {
+  padding: 0 8px;
+  color: white;
+  font-weight: 700;
+}
+
+.fieldset label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: white;
+  font-weight: 600;
+}
+
 .row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 15px;
 }
 
-.row input,
-.row select {
+.fieldset input,
+.fieldset select,
+.fieldset textarea {
+  width: 100%;
   padding: 12px 15px;
   border: 2px solid #ddd;
   border-radius: 5px;
   font-size: 1em;
+  box-sizing: border-box;
+  font-family: inherit;
 }
 
-.row input:focus,
-.row select:focus {
+.fieldset textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.fieldset input:focus,
+.fieldset select:focus,
+.fieldset textarea:focus {
   outline: none;
   border-color: #667eea;
 }
@@ -48,7 +84,7 @@
 }
 
 .checkboxRow label {
-  display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 10px;
   color: white;
@@ -56,16 +92,13 @@
   cursor: pointer;
 }
 
-.textarea {
-  padding: 12px 15px;
-  border: 2px solid #ddd;
-  border-radius: 5px;
-  font-size: 1em;
-  resize: vertical;
-  min-height: 100px;
+.checkboxRow input {
+  width: 20px;
+  height: 20px;
 }
 
-.button {
+.form button {
+  width: 100%;
   padding: 15px;
   background: #ff6b6b;
   color: white;
@@ -77,11 +110,11 @@
   transition: background 0.3s;
 }
 
-.button:hover:not(:disabled) {
+.form button:hover:not(:disabled) {
   background: #ff5252;
 }
 
-.button:disabled {
+.form button:disabled {
   background: #ccc;
   cursor: not-allowed;
 }
@@ -94,4 +127,46 @@
   text-align: center;
   color: white;
   background: rgba(0, 0, 0, 0.2);
+}
+
+.success {
+  background: rgba(21, 87, 36, 0.85);
+}
+
+.error {
+  background: rgba(114, 28, 36, 0.85);
+}
+
+.invalid {
+  border-color: #dc3545 !important;
+}
+
+.fieldError {
+  color: #fff;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .container {
+    margin: 20px auto;
+    padding: 16px;
+  }
+
+  .container h1 {
+    font-size: 1.5em;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .fieldset {
+    padding: 14px 12px;
+  }
+
+  .checkboxRow {
+    flex-direction: column;
+    gap: 12px;
+  }
 }

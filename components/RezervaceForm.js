@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styles from '../styles/RezervaceForm.module.css';
 
 export default function RezervaceForm() {
@@ -8,15 +8,45 @@ export default function RezervaceForm() {
     telefon: '',
     datum: '',
     cas: '',
+    adresa_mista: '',
     akce: '',
-    pocet_osob: '',
+    pocet_osob: '1',
+    pocet_mikrofonu: '',
     mista: '',
+    zasuvka: false,
     elektrina: false,
     poznamka: '',
   });
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('');
+  const [errors, setErrors] = useState({});
+  const [bookedSlots, setBookedSlots] = useState([]);
+
+  useEffect(() => {
+    if (!formData.datum) {
+      setBookedSlots([]);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    fetch(`/api/rezervace/get?datum=${formData.datum}`, { signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json();
+        if (response.ok && data.success) {
+          setBookedSlots(data.data.map((reservation) => reservation.cas));
+        }
+      })
+      .catch((error) => {
+        if (error.name !== 'AbortError') {
+          console.error('Chyba při načítání obsazených časů:', error);
+        }
+      });
+
+    return () => controller.abort();
+  }, [formData.datum]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -24,12 +54,21 @@ export default function RezervaceForm() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+    if (message) {
+      setMessage('');
+      setMessageType('');
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setMessage('');
+    setMessageType('');
+    setErrors({});
 
     try {
       const response = await fetch('/api/rezervace/create', {
@@ -42,127 +81,243 @@ export default function RezervaceForm() {
 
       if (response.ok) {
         setMessage('✅ Rezervace byla úspěšně odeslána! Brzy se vám ozveme.');
+        setMessageType('success');
         setFormData({
           jmeno: '',
           email: '',
           telefon: '',
           datum: '',
           cas: '',
+          adresa_mista: '',
           akce: '',
-          pocet_osob: '',
+          pocet_osob: '1',
+          pocet_mikrofonu: '',
           mista: '',
+          zasuvka: false,
           elektrina: false,
           poznamka: '',
         });
+        setBookedSlots([]);
+      } else if (data.errors) {
+        setErrors(data.errors);
+        setMessage('❌ Opravte zvýrazněná pole.');
+        setMessageType('error');
       } else {
         setMessage(`❌ Chyba: ${data.error}`);
+        setMessageType('error');
       }
-    } catch (error) {
+    } catch (_error) {
       setMessage('❌ Chyba při odesílání formuláře');
+      setMessageType('error');
     } finally {
       setLoading(false);
     }
   };
 
+  const timeSlots = [];
+  for (let hour = 8; hour < 20; hour++) {
+    timeSlots.push(`${String(hour).padStart(2, '0')}:00`);
+  }
+
+  const today = new Date().toISOString().split('T')[0];
+
   return (
     <div className={styles.container}>
       <h1>Rezervace místa na Zvučení</h1>
       
-      {message && <div className={styles.message}>{message}</div>}
+      {message && (
+        <div className={`${styles.message} ${styles[messageType]}`}>{message}</div>
+      )}
 
       <form onSubmit={handleSubmit} className={styles.form}>
-        <div className={styles.row}>
-          <input
-            type="text"
-            name="jmeno"
-            placeholder="Jméno *"
-            value={formData.jmeno}
-            onChange={handleChange}
-            required
-          />
-          <input
-            type="email"
-            name="email"
-            placeholder="Email *"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className={styles.row}>
-          <input
-            type="tel"
-            name="telefon"
-            placeholder="Telefon"
-            value={formData.telefon}
-            onChange={handleChange}
-          />
-          <input
-            type="date"
-            name="datum"
-            value={formData.datum}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className={styles.row}>
-          <select name="cas" value={formData.cas} onChange={handleChange} required>
-            <option value="">Čas *</option>
-            {[...Array(24)].map((_, i) => (
-              <option key={i} value={String(i).padStart(2, '0')}>
-                {String(i).padStart(2, '0')}:00
-              </option>
-            ))}
-          </select>
-          <select name="akce" value={formData.akce} onChange={handleChange}>
-            <option value="">Typ akce</option>
-            <option value="Svatba">Svatba</option>
-            <option value="Cinibál">Cinibál</option>
-            <option value="Koncert">Koncert</option>
-            <option value="Oslava">Oslava</option>
-            <option value="Jiné">Jiné</option>
-          </select>
-        </div>
-
-        <div className={styles.row}>
-          <input
-            type="number"
-            name="pocet_osob"
-            placeholder="Počet osob"
-            value={formData.pocet_osob}
-            onChange={handleChange}
-            min="1"
-          />
-          <input
-            type="text"
-            name="mista"
-            placeholder="Počet míst"
-            value={formData.mista}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className={styles.checkboxRow}>
+        <fieldset className={styles.fieldset}>
+          <legend>Kontaktní údaje</legend>
           <label>
+            Jméno *
             <input
-              type="checkbox"
-              name="elektrina"
-              checked={formData.elektrina}
+              type="text"
+              name="jmeno"
+              value={formData.jmeno}
               onChange={handleChange}
+              required
+              className={errors.jmeno ? styles.invalid : ''}
             />
-            Potřebuji elektřinu
+            {errors.jmeno && <span className={styles.fieldError}>{errors.jmeno}</span>}
           </label>
-        </div>
+          <div className={styles.row}>
+            <label>
+              Email *
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                required
+                className={errors.email ? styles.invalid : ''}
+              />
+              {errors.email && <span className={styles.fieldError}>{errors.email}</span>}
+            </label>
+            <label>
+              Telefon (+420/+421) *
+              <input
+                type="tel"
+                name="telefon"
+                value={formData.telefon}
+                onChange={handleChange}
+                placeholder="+420 123 456 789"
+                required
+                className={errors.telefon ? styles.invalid : ''}
+              />
+              {errors.telefon && <span className={styles.fieldError}>{errors.telefon}</span>}
+            </label>
+          </div>
+        </fieldset>
 
-        <textarea
-          name="poznamka"
-          placeholder="Poznámka"
-          value={formData.poznamka}
-          onChange={handleChange}
-          rows="4"
-        />
+        <fieldset className={styles.fieldset}>
+          <legend>Datum a čas</legend>
+          <div className={styles.row}>
+            <label>
+              Datum *
+              <input
+                type="date"
+                name="datum"
+                value={formData.datum}
+                onChange={handleChange}
+                min={today}
+                required
+                className={errors.datum ? styles.invalid : ''}
+              />
+              {errors.datum && <span className={styles.fieldError}>{errors.datum}</span>}
+            </label>
+            <label>
+              Čas *
+              <select
+                name="cas"
+                value={formData.cas}
+                onChange={handleChange}
+                required
+                className={errors.cas ? styles.invalid : ''}
+              >
+                <option value="">Vyberte čas</option>
+                {timeSlots.map((slot) => (
+                  <option key={slot} value={slot} disabled={bookedSlots.includes(slot)}>
+                    {slot}{bookedSlots.includes(slot) ? ' (obsazeno)' : ''}
+                  </option>
+                ))}
+              </select>
+              {errors.cas && <span className={styles.fieldError}>{errors.cas}</span>}
+            </label>
+          </div>
+          <label>
+            Adresa místa konání *
+            <input
+              type="text"
+              name="adresa_mista"
+              value={formData.adresa_mista}
+              onChange={handleChange}
+              placeholder="Ulice, číslo popisné, město"
+              required
+              className={errors.adresa_mista ? styles.invalid : ''}
+            />
+            {errors.adresa_mista && <span className={styles.fieldError}>{errors.adresa_mista}</span>}
+          </label>
+        </fieldset>
+
+        <fieldset className={styles.fieldset}>
+          <legend>Typ akce</legend>
+          <div className={styles.row}>
+            <label>
+              Typ akce *
+              <select
+                name="akce"
+                value={formData.akce}
+                onChange={handleChange}
+                required
+                className={errors.akce ? styles.invalid : ''}
+              >
+                <option value="">Vyberte typ akce</option>
+                <option value="Svatba">Svatba</option>
+                <option value="Cinibál">Cinibál</option>
+                <option value="Koncert">Koncert</option>
+                <option value="Mluvené slovo">Mluvené slovo</option>
+                <option value="Jiné">Jiné</option>
+              </select>
+              {errors.akce && <span className={styles.fieldError}>{errors.akce}</span>}
+            </label>
+            <label>
+              Počet osob *
+              <input
+                type="number"
+                name="pocet_osob"
+                value={formData.pocet_osob}
+                onChange={handleChange}
+                min="1"
+                required
+                className={errors.pocet_osob ? styles.invalid : ''}
+              />
+              {errors.pocet_osob && <span className={styles.fieldError}>{errors.pocet_osob}</span>}
+            </label>
+            <label>
+              Počet mikrofonů
+              <input
+                type="number"
+                name="pocet_mikrofonu"
+                value={formData.pocet_mikrofonu}
+                onChange={handleChange}
+                min="0"
+                step="1"
+                placeholder="Nepovinné"
+                className={errors.pocet_mikrofonu ? styles.invalid : ''}
+              />
+              {errors.pocet_mikrofonu && <span className={styles.fieldError}>{errors.pocet_mikrofonu}</span>}
+            </label>
+          </div>
+          <label>
+            Místa v rezervaci
+            <input
+              type="text"
+              name="mista"
+              value={formData.mista}
+              onChange={handleChange}
+              placeholder="např. Hlavní sál, Venkovní terasa"
+            />
+          </label>
+        </fieldset>
+
+        <fieldset className={styles.fieldset}>
+          <legend>Technické detaily</legend>
+          <div className={styles.checkboxRow}>
+            <label>
+              <input
+                type="checkbox"
+                name="zasuvka"
+                checked={formData.zasuvka}
+                onChange={handleChange}
+              />
+              Zásuvka dostupná
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                name="elektrina"
+                checked={formData.elektrina}
+                onChange={handleChange}
+              />
+              Elektřina 230V/400V dostupná
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset className={styles.fieldset}>
+          <legend>Poznámka</legend>
+          <textarea
+            name="poznamka"
+            value={formData.poznamka}
+            onChange={handleChange}
+            rows="4"
+            placeholder="Zde můžete přidat jakékoliv poznámky..."
+          />
+        </fieldset>
 
         <button type="submit" disabled={loading}>
           {loading ? 'Odesílám...' : 'Zaslat rezervaci'}
