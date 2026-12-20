@@ -8,6 +8,7 @@ export default function RezervaceForm() {
     telefon: '',
     datum: '',
     cas: '',
+    cas_konec: '',
     adresa_mista: '',
     akce: '',
     pocet_osob: '1',
@@ -65,6 +66,13 @@ export default function RezervaceForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (formData.cas && formData.cas_konec &&
+        formData.cas_konec.slice(0, 2) <= formData.cas.slice(0, 2)) {
+      setErrors({ cas_konec: 'Konec akce musí být později než začátek' });
+      setMessage('❌ Opravte zvýrazněná pole.');
+      setMessageType('error');
+      return;
+    }
     setLoading(true);
     setMessage('');
     setMessageType('');
@@ -88,6 +96,7 @@ export default function RezervaceForm() {
           telefon: '',
           datum: '',
           cas: '',
+          cas_konec: '',
           adresa_mista: '',
           akce: '',
           pocet_osob: '1',
@@ -117,6 +126,10 @@ export default function RezervaceForm() {
   const timeSlots = [];
   for (let hour = 8; hour < 20; hour++) {
     timeSlots.push(`${String(hour).padStart(2, '0')}:00`);
+  }
+  const endTimeSlots = [];
+  for (let hour = 9; hour <= 20; hour++) {
+    endTimeSlots.push(`${String(hour).padStart(2, '0')}:00`);
   }
 
   const today = new Date().toISOString().split('T')[0];
@@ -175,20 +188,20 @@ export default function RezervaceForm() {
 
         <fieldset className={styles.fieldset}>
           <legend>Datum a čas</legend>
+          <label>
+            Datum *
+            <input
+              type="date"
+              name="datum"
+              value={formData.datum}
+              onChange={handleChange}
+              min={today}
+              required
+              className={errors.datum ? styles.invalid : ''}
+            />
+            {errors.datum && <span className={styles.fieldError}>{errors.datum}</span>}
+          </label>
           <div className={styles.row}>
-            <label>
-              Datum *
-              <input
-                type="date"
-                name="datum"
-                value={formData.datum}
-                onChange={handleChange}
-                min={today}
-                required
-                className={errors.datum ? styles.invalid : ''}
-              />
-              {errors.datum && <span className={styles.fieldError}>{errors.datum}</span>}
-            </label>
             <label>
               Čas *
               <select
@@ -206,6 +219,24 @@ export default function RezervaceForm() {
                 ))}
               </select>
               {errors.cas && <span className={styles.fieldError}>{errors.cas}</span>}
+            </label>
+            <label>
+              Konec akce *
+              <select
+                name="cas_konec"
+                value={formData.cas_konec}
+                onChange={handleChange}
+                required
+                className={errors.cas_konec ? styles.invalid : ''}
+              >
+                <option value="">Vyberte konec</option>
+                {endTimeSlots.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
+              </select>
+              {errors.cas_konec && <span className={styles.fieldError}>{errors.cas_konec}</span>}
             </label>
           </div>
           <label>

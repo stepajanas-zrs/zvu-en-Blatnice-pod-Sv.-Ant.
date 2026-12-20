@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     telefon,
     datum,
     cas,
+    cas_konec,
     adresa_mista,
     akce,
     pocet_osob,
@@ -45,6 +46,12 @@ export default async function handler(req, res) {
   const normalizedTime = /^([01]\d|2[0-3])(?::00)?$/.test(time)
     ? `${time.slice(0, 2)}:00`
     : '';
+  const endTime = typeof cas_konec === 'string' ? cas_konec : '';
+  const normalizedEndTime = /^([01]\d|2[0-3])(?::00)?$/.test(endTime)
+    ? `${endTime.slice(0, 2)}:00`
+    : '';
+  const validTimeRange = normalizedTime && normalizedEndTime &&
+    normalizedEndTime.slice(0, 2) > normalizedTime.slice(0, 2);
   const parsedDate = Date.parse(`${date}T00:00:00Z`);
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     Number.isFinite(parsedDate) &&
@@ -52,6 +59,7 @@ export default async function handler(req, res) {
 
   if (!name || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress) ||
       emailAddress.length > 254 || !validDate || !normalizedTime ||
+      !normalizedEndTime || !validTimeRange ||
       !venueAddress || venueAddress.length > 300) {
     return res.status(400).json({ error: 'Chybějící povinná pole' });
   }
@@ -67,6 +75,7 @@ export default async function handler(req, res) {
       telefon: typeof telefon === 'string' ? telefon.trim().slice(0, 40) : '',
       datum: date,
       cas: normalizedTime,
+      cas_konec: normalizedEndTime,
       adresa_mista: venueAddress,
       akce: typeof akce === 'string' ? akce.trim().slice(0, 80) : '',
       pocet_osob: String(pocet_osob || '').slice(0, 10),
@@ -92,13 +101,13 @@ export default async function handler(req, res) {
         from: process.env.EMAIL_FROM,
         to: emailAddress,
         subject: 'Potvrzení rezervace - Zvučení Blatnické',
-        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum: ${date}\nČas: ${normalizedTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nZásuvka: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina: ${elektrina ? 'Ano' : 'Ne'}`,
+        text: `Děkujeme za vaši rezervaci! Vaše rezervace čeká na schválení.\n\nJméno: ${name}\nDatum: ${date}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nZásuvka: ${zasuvka ? 'Ano' : 'Ne'}\nElektřina: ${elektrina ? 'Ano' : 'Ne'}`,
       }),
       transporter.sendMail({
         from: process.env.EMAIL_FROM,
         to: process.env.ADMIN_EMAIL,
         subject: `Nová rezervace od ${name.replace(/[\r\n]/g, ' ')}`,
-        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum: ${date} v ${normalizedTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPoznámka: ${poznamka || '-'}`,
+        text: `Od: ${name} (${emailAddress}, ${telefon || 'neuveden'})\nDatum: ${date}\nZačátek akce: ${normalizedTime}\nKonec akce: ${normalizedEndTime}\nAdresa místa konání: ${venueAddress}\nPočet osob: ${pocet_osob || 'Neuvedeno'}\nPočet mikrofonů: ${microphoneCount || 'Neuvedeno'}\nAkce: ${akce || 'Neurčeno'}\nPoznámka: ${poznamka || '-'}`,
       }),
     ]);
   } catch (error) {
