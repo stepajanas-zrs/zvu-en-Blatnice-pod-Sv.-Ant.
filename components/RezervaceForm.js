@@ -294,7 +294,7 @@ export default function RezervaceForm() {
                 checked={formData.zasuvka}
                 onChange={handleChange}
               />
-              Zásuvka dostupná
+              Potřebuji elektřinu
             </label>
             <label>
               <input
