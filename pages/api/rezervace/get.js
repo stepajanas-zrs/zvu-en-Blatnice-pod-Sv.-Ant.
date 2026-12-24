@@ -1,5 +1,9 @@
 import { requireAdmin } from '../../../lib/adminAuth';
-import { getReservations, getReservationsForDate } from '../../../lib/blobDatabase';
+import {
+  getOccupiedDateRanges,
+  getReservations,
+  getReservationsForDate,
+} from '../../../lib/blobDatabase';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -7,6 +11,11 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (req.query.calendar === '1') {
+      const data = await getOccupiedDateRanges();
+      return res.status(200).json({ success: true, data });
+    }
+
     if (req.query.datum) {
       const date = req.query.datum;
       const parsedDate = typeof date === 'string' ? Date.parse(`${date}T00:00:00Z`) : Number.NaN;

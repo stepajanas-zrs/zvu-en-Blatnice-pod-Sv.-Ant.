@@ -114,6 +114,7 @@ export default function RezervaceForm() {
           poznamka: '',
         });
         setBookedSlots([]);
+        window.dispatchEvent(new Event('reservations-updated'));
       } else if (data.errors) {
         setErrors(data.errors);
         setMessage('❌ Opravte zvýrazněná pole.');

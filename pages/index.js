@@ -1,4 +1,5 @@
 import RezervaceForm from '../components/RezervaceForm';
+import Calendar from '../components/Calendar';
 import Cenik from '../components/Cenik';
 import Link from 'next/link';
 import styles from '../styles/Home.module.css';
@@ -16,6 +17,7 @@ export default function Home() {
       <main>
         <Cenik />
         <RezervaceForm />
+        <Calendar />
       </main>
 
       <footer className={styles.footer}>
