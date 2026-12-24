@@ -1,6 +1,7 @@
 import { Fragment, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Cenik from '../../components/Cenik';
+import Calendar from '../../components/Calendar';
 
 function decodeVapidPublicKey(value) {
   const padding = '='.repeat((4 - value.length % 4) % 4);
@@ -165,6 +166,7 @@ export default function AdminDashboard() {
       if (!response.ok) throw new Error('Rezervaci se nepodařilo smazat');
       if (response.ok) {
         setRezervace(rezervace.filter(r => r.id !== id));
+        window.dispatchEvent(new Event('reservations-updated'));
         alert('✅ Rezervace byla smazána');
       }
     } catch (error) {
@@ -195,6 +197,7 @@ export default function AdminDashboard() {
       if (response.ok) {
         setRezervace(rezervace.map(r => r.id === editingId ? editData : r));
         setEditingId(null);
+        window.dispatchEvent(new Event('reservations-updated'));
         alert('✅ Rezervace byla aktualizována');
       }
     } catch (error) {
@@ -250,6 +253,8 @@ export default function AdminDashboard() {
       </div>
 
       <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '20px' }}>
+        <Calendar />
+
         <section style={{
           background: 'white',
           padding: '18px 20px',
