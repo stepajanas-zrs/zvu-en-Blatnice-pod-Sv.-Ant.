@@ -44,7 +44,7 @@ export default function Home({ initialYear }) {
       </main>
 
       <footer className={styles.footer}>
-        <p>&copy; {currentYear} ZVUČENÍ Blatnické pod Sv. Ant. Všechna práva vyhrazena.</p>
+        <p>&copy; {currentYear} ZVUČENÍ Blatnice pod Sv. Ant. Všechna práva vyhrazena.</p>
         <p><Link href="/admin/login/">Admin panel</Link></p>
       </footer>
     </div>
