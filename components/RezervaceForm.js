@@ -147,7 +147,7 @@ export default function RezervaceForm() {
 
   return (
     <div className={styles.container}>
-      <h1>Rezervace místa na Zvučení</h1>
+      <h1>Rezervace místa na zvučení</h1>
       
       {message && (
         <div className={`${styles.message} ${styles[messageType]}`}>{message}</div>
